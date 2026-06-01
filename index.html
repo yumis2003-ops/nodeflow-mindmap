@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NodeFlow - Markdown ↔ Mindmap Converter</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide/dist/umd/lucide.min.js"></script>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- ヘッダー -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo-container">
+                    <span class="logo-dot"></span>
+                    <span class="logo-text">NodeFlow</span>
+                </div>
+                <div class="badge">PRO</div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- サンプル読み込み -->
+                <div class="select-wrapper">
+                    <select id="sample-select" class="select-input">
+                        <option value="" disabled selected>サンプルを選択...</option>
+                        <option value="intro">💡 NodeFlowの紹介</option>
+                        <option value="todo">📅 今週のToDoリスト</option>
+                        <option value="project">🚀 新規プロジェクト構想</option>
+                        <option value="study">📚 学習ロードマップ</option>
+                    </select>
+                </div>
+                
+                <!-- テーマ切り替え -->
+                <button id="theme-toggle" class="btn btn-secondary-icon" title="テーマ切り替え">
+                    <i data-lucide="moon"></i>
+                </button>
+                
+                <!-- エクスポート -->
+                <div class="dropdown">
+                    <button class="btn btn-secondary dropdown-toggle" id="export-dropdown-btn">
+                        <i data-lucide="download"></i>
+                        <span>書き出し</span>
+                    </button>
+                    <div class="dropdown-menu" id="export-dropdown-menu">
+                        <button class="dropdown-item" id="export-md">
+                            <i data-lucide="file-text"></i>
+                            <span>Markdownとして保存 (.md)</span>
+                        </button>
+                        <button class="dropdown-item" id="export-svg">
+                            <i data-lucide="file-code"></i>
+                            <span>SVG画像として保存 (.svg)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="btn-share">
+                    <i data-lucide="share-2"></i>
+                    <span>共有</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- メインエリア -->
+        <main class="app-body">
+            <!-- 左側: Markdownエディタ -->
+            <section class="editor-section" id="editor-pane">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <i data-lucide="edit-3"></i>
+                        <span>Markdown エディタ</span>
+                    </div>
+                    <div class="editor-stats">
+                        <span id="char-count">0 文字</span>
+                        <span class="divider">|</span>
+                        <span id="node-count">0 ノード</span>
+                    </div>
+                </div>
+                <div class="editor-container">
+                    <!-- 行番号 -->
+                    <div class="line-numbers" id="line-numbers"></div>
+                    <!-- テキストエリア -->
+                    <textarea id="markdown-textarea" placeholder="# ルートノード&#10;- 子ノード 1&#10;  - 孫ノード 1-1&#10;  - 孫ノード 1-2&#10;- 子ノード 2&#10;  - 孫ノード 2-1" spellcheck="false"></textarea>
+                </div>
+            </section>
+
+            <!-- スプリッター（ドラッグ可能） -->
+            <div class="splitter" id="pane-splitter">
+                <div class="splitter-handle"></div>
+            </div>
+
+            <!-- 右側: マインドマップ表示領域 -->
+            <section class="mindmap-section" id="mindmap-pane">
+                <!-- マインドマップのヘッダー/コントロール -->
+                <div class="panel-header map-header">
+                    <div class="panel-title">
+                        <i data-lucide="git-merge"></i>
+                        <span>マインドマップ プレビュー</span>
+                    </div>
+                    <div class="map-controls">
+                        <button class="btn btn-secondary-icon btn-sm" id="btn-zoom-out" title="縮小">
+                            <i data-lucide="zoom-out"></i>
+                        </button>
+                        <span class="zoom-level" id="zoom-percentage">100%</span>
+                        <button class="btn btn-secondary-icon btn-sm" id="btn-zoom-in" title="拡大">
+                            <i data-lucide="zoom-in"></i>
+                        </button>
+                        <button class="btn btn-secondary-icon btn-sm" id="btn-zoom-reset" title="リセット">
+                            <i data-lucide="maximize-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 描画キャンバス -->
+                <div class="mindmap-canvas" id="mindmap-canvas">
+                    <div class="canvas-grid-bg"></div>
+                    
+                    <!-- ビューポート（ズーム＆パン対象） -->
+                    <div class="mindmap-viewport" id="mindmap-viewport">
+                        <!-- SVG 接続線 -->
+                        <svg class="mindmap-connections" id="mindmap-connections"></svg>
+                        
+                        <!-- HTML ノード群 -->
+                        <div class="mindmap-nodes" id="mindmap-nodes"></div>
+                    </div>
+                </div>
+                
+                <!-- 操作ヒント -->
+                <div class="canvas-hint">
+                    <i data-lucide="info"></i>
+                    <span>ドラッグで移動、ホイールで拡大縮小、ダブルクリックでノード編集、ホバーでノード追加・削除</span>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- JavaScript の読み込み -->
+    <script src="app.js"></script>
+</body>
+</html>
